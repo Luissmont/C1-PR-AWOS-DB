@@ -1,0 +1,38 @@
+CREATE TABLE IF NOT EXISTS members (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    member_type VARCHAR(20) DEFAULT 'STANDARD',
+    joined_at DATE DEFAULT CURRENT_DATE
+);
+
+CREATE TABLE IF NOT EXISTS books (
+    id SERIAL PRIMARY KEY,
+    title VARCHAR(200) NOT NULL,
+    author VARCHAR(100) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    isbn VARCHAR(20) UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS copies (
+    id SERIAL PRIMARY KEY,
+    book_id INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+    barcode VARCHAR(50) UNIQUE NOT NULL,
+    status VARCHAR(20) DEFAULT 'AVAILABLE'
+);
+
+CREATE TABLE IF NOT EXISTS loans (
+    id SERIAL PRIMARY KEY,
+    copy_id INTEGER NOT NULL REFERENCES copies(id),
+    member_id INTEGER NOT NULL REFERENCES members(id),
+    loaned_at DATE DEFAULT CURRENT_DATE,
+    due_at DATE NOT NULL,
+    returned_at DATE
+);
+
+CREATE TABLE IF NOT EXISTS fines (
+    id SERIAL PRIMARY KEY,
+    loan_id INTEGER UNIQUE NOT NULL REFERENCES loans(id),
+    amount DECIMAL(10, 2) NOT NULL,
+    paid_at DATE
+);

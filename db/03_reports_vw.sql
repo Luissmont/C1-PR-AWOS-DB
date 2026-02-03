@@ -1,0 +1,44 @@
+CREATE OR REPLACE VIEW vw_most_borrowed_books AS
+SELECT 
+    b.id,
+    b.title,
+    b.author,
+    b.category,
+    COUNT(l.id) as total_loans,
+    RANK() OVER (ORDER BY COUNT(l.id) DESC) as popularity_rank
+FROM books b
+JOIN copies c ON b.id = c.book_id
+LEFT JOIN loans l ON c.id = l.copy_id
+GROUP BY b.id, b.title, b.author, b.category;
+
+CREATE OR REPLACE VIEW vw_overdue_loans AS
+WITH ActiveLoans AS (
+    SELECT 
+        l.id as loan_id,
+        m.name as member_name,
+        b.title as book_title,
+        l.due_at,
+        CURRENT_DATE - l.due_at as days_overdue
+    FROM loans l
+    JOIN members m ON l.member_id = m.id
+    JOIN copies c ON l.copy_id = c.id
+    JOIN books b ON c.book_id = b.id
+    WHERE l.returned_at IS NULL AND l.due_at < CURRENT_DATE
+)
+SELECT 
+    loan_id,
+    member_name,
+    book_title,
+    due_at,
+    days_overdue,
+    CASE 
+        WHEN days_overdue > 30 THEN 'CRÍTICO'
+        ELSE 'ADVERTENCIA'
+    END as status_severity,
+    (days_overdue * 1.00) as estimated_fine
+FROM ActiveLoans;
+
+CREATE OR REPLACE VIEW vw_fines_summary AS
+SELECT 
+    m.id as member_id,
+    

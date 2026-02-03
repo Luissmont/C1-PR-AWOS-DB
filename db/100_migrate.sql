@@ -1,0 +1,1 @@
+SELECT 'Migration "supuestamente" completada :)' as migration_status;

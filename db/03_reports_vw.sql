@@ -41,4 +41,12 @@ FROM ActiveLoans;
 CREATE OR REPLACE VIEW vw_fines_summary AS
 SELECT 
     m.id as member_id,
+    m.name as member_name,
+    COUNT(f.id) as total_fines,
+    COALESCE(SUM(CASE WHEN f.paid_at IS NULL THEN f.amount ELSE 0 END), 0) as pending_amount
+FROM members m
+JOIN loans l ON m.id = l.member_id
+JOIN fines f ON l.id = f.loan_id
+GROUP BY m.id, m.name
+HAVING SUM(CASE WHEN f.paid_at IS NULL THEN f.amount ELSE 0 END) > 0;
     

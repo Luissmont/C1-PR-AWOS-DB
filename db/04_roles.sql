@@ -4,7 +4,7 @@ BEGIN
    IF NOT EXISTS (
       SELECT FROM pg_catalog.pg_roles 
       WHERE  rolname = 'app') THEN
-      CREATE ROLE app WITH LOGIN PASSWORD 'app_password';
+      CREATE ROLE app WITH LOGIN PASSWORD 'apppip123';
    END IF;
 END
 $do$;

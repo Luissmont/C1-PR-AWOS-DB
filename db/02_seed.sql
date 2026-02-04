@@ -31,26 +31,26 @@ INSERT INTO books (title, author, category, isbn) VALUES
 
 
 INSERT INTO copies (book_id, barcode, status) VALUES
-(1, 'CC-001', 'LOANED'), (1, 'CC-002', 'LOANED'), (1, 'CC-003', 'AVAILABLE');
+(1, 'CC-001', 'Prestado'), (1, 'CC-002', 'Prestado'), (1, 'CC-003', 'Disponible');
 INSERT INTO copies (book_id, barcode, status) VALUES
-(5, 'HP1-001', 'LOANED'), (5, 'HP1-002', 'LOST');
+(5, 'HP1-001', 'Prestado'), (5, 'HP1-002', 'Perdido');
 INSERT INTO copies (book_id, barcode, status) VALUES
-(2, 'PP-001', 'AVAILABLE'), (3, 'DP-001', 'MAINTENANCE'),
-(4, 'ALG-001', 'LOANED'), (6, 'HP2-001', 'AVAILABLE'),
-(7, 'LOTR-001', 'LOANED'), (8, 'TKM-001', 'AVAILABLE'),
-(9, '1984-001', 'LOANED');
+(2, 'PP-001', 'Disponible'), (3, 'DP-001', 'MAINTENANCE'),
+(4, 'ALG-001', 'Prestado'), (6, 'HP2-001', 'Disponible'),
+(7, 'LOTR-001', 'Prestado'), (8, 'TKM-001', 'Disponible'),
+(9, '1984-001', 'Prestado');
 
-INSERT INTO loans (copy_id, member_id, loaned_at, due_at, returned_at) VALUES
+INSERT INTO loans (copy_id, member_id, Prestado_at, due_at, returned_at) VALUES
 (1, 1, '2023-10-01', '2023-10-15', NULL), 
 (2, 2, '2023-11-01', '2023-11-15', NULL), 
 (4, 3, '2023-12-01', '2023-12-15', NULL), 
 (8, 9, '2024-01-01', '2024-01-15', NULL); 
 
-INSERT INTO loans (copy_id, member_id, loaned_at, due_at, returned_at) VALUES
+INSERT INTO loans (copy_id, member_id, Prestado_at, due_at, returned_at) VALUES
 (3, 4, CURRENT_DATE, CURRENT_DATE + 15, NULL),
 (6, 5, CURRENT_DATE - 5, CURRENT_DATE + 10, NULL);
 
-INSERT INTO loans (copy_id, member_id, loaned_at, due_at, returned_at) VALUES
+INSERT INTO loans (copy_id, member_id, Prestado_at, due_at, returned_at) VALUES
 (1, 1, '2023-01-01', '2023-01-15', '2023-01-10'), 
 (1, 1, '2023-02-01', '2023-02-15', '2023-02-20'), 
 (5, 2, '2023-03-01', '2023-03-15', '2023-03-10');

@@ -49,4 +49,25 @@ JOIN loans l ON m.id = l.member_id
 JOIN fines f ON l.id = f.loan_id
 GROUP BY m.id, m.name
 HAVING SUM(CASE WHEN f.paid_at IS NULL THEN f.amount ELSE 0 END) > 0;
-    
+
+CREATE OR REPLACE VIEW vw_member_activity AS
+SELECT 
+    m.id,
+    m.name,
+    m.member_type,
+    COUNT(l.id) as total_loans,
+    MAX(l.loaned_at) as last_active_date
+FROM members m
+LEFT JOIN loans l ON m.id = l.member_id
+GROUP BY m.id, m.name, m.member_type;    
+
+CREATE OR REPLACE VIEW vw_inventory_health AS
+SELECT 
+    b.category,
+    COUNT(c.id) as total_copies,
+    SUM(CASE WHEN c.status = 'Disponible' THEN 1 ELSE 0 END) as available_copies,
+    SUM(CASE WHEN c.status = 'Prestado' THEN 1 ELSE 0 END) as loaned_copies,
+    SUM(CASE WHEN c.status = 'Perdido' THEN 1 ELSE 0 END) as lost_copies
+FROM books b
+JOIN copies c ON b.id = c.book_id
+GROUP BY b.category;

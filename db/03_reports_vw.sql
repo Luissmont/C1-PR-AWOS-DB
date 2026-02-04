@@ -58,7 +58,7 @@ SELECT
     COUNT(l.id) as total_loans,
     ROUND(
         COALESCE(
-            COUNT(CASE WHEN l.returned_at > l.due.at THEN 1 END)::numeric / NULLIF(COUNT(l.id), 0), 0) * 100, 2) as late_return_rate,
+            COUNT(CASE WHEN l.returned_at > l.due_at THEN 1 END)::numeric / NULLIF(COUNT(l.id), 0), 0) * 100, 2) as late_return_rate,
             MAX(l.loaned_at) as last_active_date
 FROM members m
 LEFT JOIN loans l ON m.id = l.member_id

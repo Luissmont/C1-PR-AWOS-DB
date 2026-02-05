@@ -1,0 +1,83 @@
+.container {
+  width: 100%;
+  padding: 40px;
+  box-sizing: border-box;
+  color: #ffffff;
+  font-family: 'Arial', sans-serif;
+}
+
+.backLink {
+  display: inline-block;
+  margin-bottom: 20px;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 16px;
+  border-bottom: 1px solid #ffffff;
+}
+
+.backLink:hover {
+  opacity: 0.8;
+}
+
+.header {
+  margin-bottom: 40px;
+  text-align: center;
+  padding-bottom: 0;
+  border: none;
+}
+
+.title {
+  font-size: 32px;
+  font-weight: bold;
+  color: #ffffff;
+  margin: 0 0 10px 0;
+  text-transform: uppercase;
+}
+
+.description {
+  font-size: 16px;
+  color: #cbd5e1;
+  margin: 0;
+}
+
+.tableContainer {
+  width: 100%;
+  margin-bottom: 30px;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+
+.table th {
+  text-align: left;
+  padding: 15px;
+  border-bottom: 2px solid #ffffff;
+  color: #ffffff;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
+.table td {
+  padding: 15px;
+  border-bottom: 1px solid #ffffff;
+  color: #e2e8f0;
+}
+
+.kpiSection {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  gap: 40px;
+  padding-top: 20px;
+  border: none;
+}
+
+.kpiText {
+  font-size: 20px;
+  color: #ffffff;
+  font-weight: bold;
+}

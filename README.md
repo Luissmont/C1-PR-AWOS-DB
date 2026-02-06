@@ -1,36 +1,26 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+EXPLAIN (USO DE INDICES)
 
-## Getting Started
+Optimización 
+Para garantizar la escalabilidad de la plataforma, se han definido índices en las columnas de mayor frecuencia de filtrado (title, author, due_at). A continuación, se presenta la evidencia de la ejecución de consultas y su plan de ejecución.
 
-First, run the development server:
+Dado que el dataset actual de prueba es pequeño (menor a 100 registros), el optimizador de PostgreSQL opta por un Seq Scan (Escaneo Secuencial) por eficiencia de costos de E/S. Los índices están configurados y listos para actuar automáticamente ante el crecimiento  de los datos.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+----Búsqueda por Título
+Consulta: SELECT * FROM books WHERE title LIKE 'Harry%';
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Plaintext
+Seq Scan on books  (cost=0.00..1.12 rows=1 width=816) (actual time=0.401..0.424 rows=2 loops=1)
+   Filter: ((title)::text ~~ 'Harry%'::text)
+   Rows Removed by Filter: 8
+ Planning Time: 3.383 ms
+ Execution Time: 0.465 ms
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+-----Filtro por Vencimiento
+Consulta: SELECT * FROM loans WHERE due_at < '2026-12-31';
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Plaintext
+Seq Scan on loans  (cost=0.00..1.11 rows=3 width=24) (actual time=0.021..0.023 rows=9 loops=1)      
+   Filter: (due_at < '2026-12-31'::date)
+ Planning Time: 0.524 ms
+ Execution Time: 0.031 ms

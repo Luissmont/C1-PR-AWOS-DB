@@ -63,7 +63,7 @@ SELECT
 FROM members m
 LEFT JOIN loans l ON m.id = l.member_id
 GROUP BY m.id, m.name, m.member_type
-HAVING COUNT(l.id) > 0;    
+HAVING COUNT(l.id) > 0;
 
 CREATE OR REPLACE VIEW vw_inventory_health AS
 SELECT 

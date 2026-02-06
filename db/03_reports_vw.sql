@@ -55,14 +55,16 @@ SELECT
     m.id,
     m.name,
     m.member_type,
+    m.joined_at,
     COUNT(l.id) as total_loans,
+    COUNT(CASE WHEN l.returned_at IS NULL THEN 1 END) as active_loans, 
     ROUND(
         COALESCE(
-            COUNT(CASE WHEN l.returned_at > l.due_at THEN 1 END)::numeric / NULLIF(COUNT(l.id), 0), 0) * 100, 2) as late_return_rate,
-            MAX(l.loaned_at) as last_active_date
+            COUNT(CASE WHEN l.returned_at > l.due_at THEN 1 END)::numeric / NULLIF(COUNT(l.id), 0), 0) * 100, 2) as overdue_rate, -- 👈 Renombrado
+    MAX(l.loaned_at) as last_active_date
 FROM members m
 LEFT JOIN loans l ON m.id = l.member_id
-GROUP BY m.id, m.name, m.member_type
+GROUP BY m.id, m.name, m.member_type, m.joined_at 
 HAVING COUNT(l.id) > 0;
 
 CREATE OR REPLACE VIEW vw_inventory_health AS

@@ -1,19 +1,33 @@
-version: '3.8'
-
 services:
-  db_pg:
+  db:
     image: postgres:16-alpine
     container_name: library_postgres_container
     ports:
-      - "${DB_PORT_EXT}:5432"
+      - "${DB_PORT_EXT}:5432" 
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}         
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD} 
+      POSTGRES_DB: ${POSTGRES_DB}             
     volumes:
       - postgres_data_vol_V5_FINAL:/var/lib/postgresql/data
       - ./db:/docker-entrypoint-initdb.d
     restart: unless-stopped
+
+  next_app:
+    build: .
+    container_name: next_app_container
+    ports:
+      - "3000:3000"
+    environment:
+      DB_USER: ${DB_USER}         
+      DB_PASSWORD: ${DB_PASSWORD} 
+      DB_HOST: db                 
+      DB_PORT: 5432               
+      POSTGRES_DB: ${POSTGRES_DB} 
+      NODE_ENV: production
+    depends_on:
+      - db
+    restart: always
 
 volumes:
   postgres_data_vol_V5_FINAL:

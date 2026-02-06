@@ -11,7 +11,7 @@ if(!process.env.DB_PASSWORD){
 const config = {
   user: process.env.DB_USER || 'app',
   password: process.env.DB_PASSWORD,
-  host: process.env.DB_HOST || 'localhost',
+  host: process.env.DB_HOST || 'db',
   port: parseInt(process.env.DB_PORT || '5432'),
   database: process.env.POSTGRES_DB || 'library_db',
 };

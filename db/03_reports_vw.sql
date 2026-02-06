@@ -52,8 +52,8 @@ HAVING SUM(CASE WHEN f.paid_at IS NULL THEN f.amount ELSE 0 END) > 0;
 
 CREATE OR REPLACE VIEW vw_member_activity AS
 SELECT 
-    m.id,
-    m.name,
+    m.id AS member_id,
+    m.name AS member_name,
     m.member_type,
     m.joined_at,
     COUNT(l.id) as total_loans,

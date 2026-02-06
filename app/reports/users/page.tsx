@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { query } from '@/lib/db';
 import styles from '../reports.module.css';
 
+export const dynamic = 'force-dynamic';
+
 interface MemberRow {
   id: number;
   name: string;

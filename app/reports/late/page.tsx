@@ -1,8 +1,14 @@
 import Link from 'next/link';
 import { query } from '@/lib/db';
 import styles from '../reports.module.css';
+import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
+
+const QuerySchema = z.object({
+  q: z.string().optional().default(''),
+  page: z.coerce.number().min(1).default(1),
+});
 
 interface OverdueRow {
   loan_id: number;
@@ -19,15 +25,19 @@ export default async function OverdueReport({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const params = await searchParams;
-  
-  const page = typeof params.page === 'string' ? Number(params.page) : 1;
-  const search = typeof params.q === 'string' ? params.q : '';
+  const rawParams = await searchParams;
+  const { q: search, page } = QuerySchema.parse(rawParams);
   
   const limit = 5;
   const offset = (page - 1) * limit;
 
-  const whereClause = search ? `WHERE member_name ILIKE '%${search}%'` : '';
+  const queryParams: any[] = [limit, offset];
+  let whereClause = '';
+
+  if (search) {
+    whereClause = 'WHERE member_name ILIKE $3';
+    queryParams.push(`%${search}%`);
+  }
 
   const sql = `
     SELECT * FROM vw_overdue_loans 
@@ -36,11 +46,18 @@ export default async function OverdueReport({
     LIMIT $1 OFFSET $2
   `;
 
-  const res = await query(sql, [limit, offset]);
+  const res = await query(sql, queryParams);
   const rows: OverdueRow[] = res.rows;
 
-  const countSql = `SELECT COUNT(*) as count FROM vw_overdue_loans ${whereClause}`;
-  const countRes = await query(countSql);
+  const countParams: any[] = [];
+  let countWhere = '';
+  if (search) {
+    countWhere = 'WHERE member_name ILIKE $1';
+    countParams.push(`%${search}%`);
+  }
+
+  const countSql = `SELECT COUNT(*) as count FROM vw_overdue_loans ${countWhere}`;
+  const countRes = await query(countSql, countParams);
   const totalRows = Number(countRes.rows[0].count);
   const totalPages = Math.ceil(totalRows / limit);
 
@@ -55,15 +72,10 @@ export default async function OverdueReport({
 
   return (
     <main className={styles.container}>
-      <Link href="/" className={styles.backLink}>
-        &larr; VOLVER
-      </Link>
-
+      <Link href="/" className={styles.backLink}>&larr; VOLVER</Link>
       <div className={styles.header}>
         <h1 className={styles.title}>PRÉSTAMOS VENCIDOS</h1>
-        <p className={styles.description}>
-          Monitor de morosidad y cálculo de multas estimadas.
-        </p>
+        <p className={styles.description}>Monitor de morosidad y cálculo de multas estimadas.</p>
       </div>
 
       <div className={styles.searchContainer}>
@@ -76,15 +88,8 @@ export default async function OverdueReport({
             className={styles.searchInput}
             autoComplete="off"
           />
-          <button type="submit" className={styles.searchButton}>
-            BUSCAR
-          </button>
-          
-          {search && (
-            <Link href="/reports/late" className={styles.clearLink}>
-              (X) Borrar filtro
-            </Link>
-          )}
+          <button type="submit" className={styles.searchButton}>BUSCAR</button>
+          {search && <Link href="/reports/late" className={styles.clearLink}>(X) Borrar filtro</Link>}
         </form>
       </div>
 
@@ -110,45 +115,23 @@ export default async function OverdueReport({
                   <td style={{ fontWeight: 'bold' }}>{row.days_overdue}</td>
                   <td>${Number(row.estimated_fine).toFixed(2)}</td>
                   <td>
-                    {row.status_severity === 'CRÍTICO' ? (
-                      <span style={{ fontWeight: 'bold' }}>CRÍTICO</span>
-                    ) : (
-                      <span>ADVERTENCIA</span>
-                    )}
+                    <span style={{ fontWeight: row.status_severity === 'CRÍTICO' ? 'bold' : 'normal' }}>
+                      {row.status_severity}
+                    </span>
                   </td>
                 </tr>
               ))
             ) : (
-              <tr>
-                <td colSpan={6} style={{ textAlign: 'center', padding: '30px', fontStyle: 'italic' }}>
-                  No se encontraron resultados para "{search}"
-                </td>
-              </tr>
+              <tr><td colSpan={6} style={{ textAlign: 'center', padding: '30px' }}>No se encontraron resultados.</td></tr>
             )}
           </tbody>
         </table>
       </div>
 
       <div className={styles.pagination}>
-        {page > 1 ? (
-          <Link href={`/reports/late?page=${page - 1}&q=${search}`} className={styles.pageBtn}>
-            &larr; ANTERIOR
-          </Link>
-        ) : (
-          <span className={`${styles.pageBtn} ${styles.disabled}`}>&larr; ANTERIOR</span>
-        )}
-        
-        <span style={{ alignSelf: 'center', fontWeight: 'bold' }}>
-           PÁGINA {page} DE {totalPages || 1}
-        </span>
-
-        {page < totalPages ? (
-          <Link href={`/reports/late?page=${page + 1}&q=${search}`} className={styles.pageBtn}>
-            SIGUIENTE &rarr;
-          </Link>
-        ) : (
-          <span className={`${styles.pageBtn} ${styles.disabled}`}>SIGUIENTE &rarr;</span>
-        )}
+        <Link href={`/reports/late?page=${page - 1}&q=${search}`} className={`${styles.pageBtn} ${page <= 1 ? styles.disabled : ''}`}>&larr; ANTERIOR</Link>
+        <span style={{ alignSelf: 'center', fontWeight: 'bold' }}>PÁGINA {page} DE {totalPages || 1}</span>
+        <Link href={`/reports/late?page=${page + 1}&q=${search}`} className={`${styles.pageBtn} ${page >= totalPages ? styles.disabled : ''}`}>SIGUIENTE &rarr;</Link>
       </div>
 
       <div className={styles.kpiSection}>

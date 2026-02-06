@@ -1,17 +1,23 @@
 import Link from 'next/link';
 import { query } from '@/lib/db';
 import styles from '../reports.module.css';
+import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
+
+const QuerySchema = z.object({
+  q: z.string().optional().default(''),
+  page: z.coerce.number().min(1).default(1),
+});
 
 interface MemberRow {
   id: number;
   name: string;
   member_type: string;
-  joined_at: Date;      
+  joined_at: Date;
   total_loans: number;
-  active_loans: number; 
-  overdue_rate: number; 
+  active_loans: number;
+  overdue_rate: number;
 }
 
 export default async function MemberActivityReport({
@@ -19,10 +25,8 @@ export default async function MemberActivityReport({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const params = await searchParams;
-  
-  const page = typeof params.page === 'string' ? Number(params.page) : 1;
-  const search = typeof params.q === 'string' ? params.q : '';
+  const rawParams = await searchParams;
+  const { q: search, page } = QuerySchema.parse(rawParams);
   
   const limit = 5;
   const offset = (page - 1) * limit;
@@ -31,7 +35,7 @@ export default async function MemberActivityReport({
   let whereClause = '';
 
   if (search) {
-    whereClause = 'WHERE name ILIKE $3'; 
+    whereClause = 'WHERE name ILIKE $3';
     queryParams.push(`%${search}%`);
   }
 
@@ -48,34 +52,23 @@ export default async function MemberActivityReport({
   const countParams: any[] = [];
   let countWhere = '';
   if (search) {
-    countWhere = 'WHERE name ILIKE $1'; 
+    countWhere = 'WHERE name ILIKE $1';
     countParams.push(`%${search}%`);
   }
 
-  const countSql = `SELECT COUNT(*) as count FROM vw_member_activity ${countWhere}`;
-  const countRes = await query(countSql, countParams);
+  const countRes = await query(`SELECT COUNT(*) as count FROM vw_member_activity ${countWhere}`, countParams);
   const totalRows = Number(countRes.rows[0].count);
   const totalPages = Math.ceil(totalRows / limit);
 
-  const kpiRes = await query(`
-    SELECT 
-      COUNT(*) as total_members,
-      SUM(total_loans) as all_time_loans
-    FROM vw_member_activity
-  `);
+  const kpiRes = await query(`SELECT COUNT(*) as total_members, SUM(total_loans) as all_time_loans FROM vw_member_activity`);
   const stats = kpiRes.rows[0];
 
   return (
     <main className={styles.container}>
-      <Link href="/" className={styles.backLink}>
-        &larr; VOLVER
-      </Link>
-
+      <Link href="/" className={styles.backLink}>&larr; VOLVER</Link>
       <div className={styles.header}>
         <h1 className={styles.title}>ACTIVIDAD DE SOCIOS</h1>
-        <p className={styles.description}>
-          Análisis de comportamiento y reputación de usuarios.
-        </p>
+        <p className={styles.description}>Análisis de comportamiento y reputación de usuarios.</p>
       </div>
 
       <div className={styles.searchContainer}>
@@ -88,15 +81,8 @@ export default async function MemberActivityReport({
             className={styles.searchInput}
             autoComplete="off"
           />
-          <button type="submit" className={styles.searchButton}>
-            BUSCAR
-          </button>
-          
-          {search && (
-            <Link href="/reports/users" className={styles.clearLink}>
-              (X) Borrar filtro
-            </Link>
-          )}
+          <button type="submit" className={styles.searchButton}>BUSCAR</button>
+          {search && <Link href="/reports/users" className={styles.clearLink}>(X) Borrar filtro</Link>}
         </form>
       </div>
 
@@ -115,52 +101,30 @@ export default async function MemberActivityReport({
           <tbody>
             {rows.length > 0 ? (
               rows.map((row) => (
-                <tr key={row.id}> 
+                <tr key={row.id}>
                   <td>{row.name}</td>
                   <td>{row.member_type}</td>
                   <td>{row.joined_at ? new Date(row.joined_at).toLocaleDateString() : '-'}</td>
                   <td>{row.total_loans}</td>
                   <td>{row.active_loans}</td>
                   <td>
-                    {Number(row.overdue_rate) > 50 ? (
-                      <span style={{ color: 'red', fontWeight: 'bold' }}>{row.overdue_rate}% (ALTA)</span>
-                    ) : (
-                      <span style={{ color: '#fffffff' }}>{row.overdue_rate}%</span>
-                    )}
+                    <span style={{ color: Number(row.overdue_rate) > 50 ? 'red' : 'inherit' }}>
+                      {row.overdue_rate}% {Number(row.overdue_rate) > 50 ? '(ALTA)' : ''}
+                    </span>
                   </td>
                 </tr>
               ))
             ) : (
-              <tr>
-                <td colSpan={6} style={{ textAlign: 'center', padding: '30px' }}>
-                  No se encontraron resultados.
-                </td>
-              </tr>
+              <tr><td colSpan={6} style={{ textAlign: 'center', padding: '30px' }}>No se encontraron resultados.</td></tr>
             )}
           </tbody>
         </table>
       </div>
 
       <div className={styles.pagination}>
-        {page > 1 ? (
-          <Link href={`/reports/users?page=${page - 1}&q=${search}`} className={styles.pageBtn}>
-            &larr; ANTERIOR
-          </Link>
-        ) : (
-          <span className={`${styles.pageBtn} ${styles.disabled}`}>&larr; ANTERIOR</span>
-        )}
-        
-        <span style={{ alignSelf: 'center', fontWeight: 'bold' }}>
-           PÁGINA {page} DE {totalPages || 1}
-        </span>
-
-        {page < totalPages ? (
-          <Link href={`/reports/users?page=${page + 1}&q=${search}`} className={styles.pageBtn}>
-            SIGUIENTE &rarr;
-          </Link>
-        ) : (
-          <span className={`${styles.pageBtn} ${styles.disabled}`}>SIGUIENTE &rarr;</span>
-        )}
+        <Link href={`/reports/users?page=${page - 1}&q=${search}`} className={`${styles.pageBtn} ${page <= 1 ? styles.disabled : ''}`}>&larr; ANTERIOR</Link>
+        <span style={{ alignSelf: 'center', fontWeight: 'bold' }}>PÁGINA {page} DE {totalPages || 1}</span>
+        <Link href={`/reports/users?page=${page + 1}&q=${search}`} className={`${styles.pageBtn} ${page >= totalPages ? styles.disabled : ''}`}>SIGUIENTE &rarr;</Link>
       </div>
 
       <div className={styles.kpiSection}>

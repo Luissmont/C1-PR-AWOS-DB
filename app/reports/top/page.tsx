@@ -1,8 +1,13 @@
 import Link from 'next/link';
 import { query } from '@/lib/db';
 import styles from '../reports.module.css';
+import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
+
+const QuerySchema = z.object({
+  page: z.coerce.number().min(1).default(1),
+});
 
 interface TopBookRow {
   popularity_rank: number;
@@ -17,16 +22,13 @@ export default async function TopBooksReport({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const params = await searchParams;
+  const rawParams = await searchParams;
+  const { page } = QuerySchema.parse(rawParams);
   
-  const page = typeof params.page === 'string' ? Number(params.page) : 1;
   const limit = 5; 
   const offset = (page - 1) * limit;
 
-  const res = await query(
-    'SELECT * FROM vw_most_borrowed_books LIMIT $1 OFFSET $2',
-    [limit, offset]
-  );
+  const res = await query('SELECT * FROM vw_most_borrowed_books LIMIT $1 OFFSET $2', [limit, offset]);
   const books: TopBookRow[] = res.rows;
 
   const countRes = await query('SELECT COUNT(*) as count FROM vw_most_borrowed_books');
@@ -38,15 +40,10 @@ export default async function TopBooksReport({
 
   return (
     <main className={styles.container}>
-      <Link href="/" className={styles.backLink}>
-        &larr; VOLVER
-      </Link>
-
+      <Link href="/" className={styles.backLink}>&larr; VOLVER</Link>
       <div className={styles.header}>
         <h1 className={styles.title}>RANKING DE LIBROS</h1>
-        <p className={styles.description}>
-          Listado de popularidad basado en frecuencia de préstamos.
-        </p>
+        <p className={styles.description}>Listado de popularidad basado en frecuencia de préstamos.</p>
       </div>
 
       <div className={styles.tableContainer}>
@@ -75,25 +72,9 @@ export default async function TopBooksReport({
       </div>
 
       <div className={styles.pagination}>
-        {page > 1 ? (
-          <Link href={`/reports/top?page=${page - 1}`} className={styles.pageBtn}>
-            &larr; ANTERIOR
-          </Link>
-        ) : (
-          <span className={`${styles.pageBtn} ${styles.disabled}`}>&larr; ANTERIOR</span>
-        )}
-        
-        <span style={{ alignSelf: 'center', fontWeight: 'bold' }}>
-           PÁGINA {page} DE {totalPages}
-        </span>
-
-        {page < totalPages ? (
-          <Link href={`/reports/top?page=${page + 1}`} className={styles.pageBtn}>
-            SIGUIENTE &rarr;
-          </Link>
-        ) : (
-          <span className={`${styles.pageBtn} ${styles.disabled}`}>SIGUIENTE &rarr;</span>
-        )}
+        <Link href={`/reports/top?page=${page - 1}`} className={`${styles.pageBtn} ${page <= 1 ? styles.disabled : ''}`}>&larr; ANTERIOR</Link>
+        <span style={{ alignSelf: 'center', fontWeight: 'bold' }}>PÁGINA {page} DE {totalPages || 1}</span>
+        <Link href={`/reports/top?page=${page + 1}`} className={`${styles.pageBtn} ${page >= totalPages ? styles.disabled : ''}`}>SIGUIENTE &rarr;</Link>
       </div>
 
       <div className={styles.kpiSection}>

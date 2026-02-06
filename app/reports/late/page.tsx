@@ -69,7 +69,7 @@ export default async function OverdueReport({
           <input 
             type="text" 
             name="q" 
-            placeholder="BUSCAR SOCIO..." 
+            placeholder="Buscar por nombre del socio" 
             defaultValue={search}
             className={styles.searchInput}
             autoComplete="off"

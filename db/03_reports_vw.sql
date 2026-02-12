@@ -21,24 +21,34 @@ GROUP BY b.id, b.title, b.author, b.category;
 -- DESCRIPCIÓN: Listado de préstamos vencidos con cálculo de severidad y multas.
 -- GRAIN: Un registro por préstamo activo vencido.
 -- MÉTRICAS: days_overdue, estimated_fine.
+-- NOTA: Utiliza CTE (Common Table Expression) para estructurar la query.
 CREATE OR REPLACE VIEW vw_overdue_loans AS
+WITH active_overdue AS (
+    SELECT 
+        l.id as loan_id,
+        m.name as member_name,
+        b.title as book_title,
+        l.due_at,
+        CURRENT_DATE - l.due_at as days_overdue
+    FROM loans l
+    JOIN members m ON l.member_id = m.id
+    JOIN copies c ON l.copy_id = c.id
+    JOIN books b ON c.book_id = b.id
+    WHERE l.returned_at IS NULL AND l.due_at < CURRENT_DATE
+)
 SELECT 
-    l.id as loan_id,
-    m.name as member_name,
-    b.title as book_title,
-    l.due_at,
-    MAX(CURRENT_DATE - l.due_at) as days_overdue,
+    loan_id,
+    member_name,
+    book_title,
+    due_at,
+    MAX(days_overdue) as days_overdue,
     CASE 
-        WHEN MAX(CURRENT_DATE - l.due_at) > 30 THEN 'CRÍTICO'
+        WHEN MAX(days_overdue) > 30 THEN 'CRÍTICO'
         ELSE 'ADVERTENCIA'
     END as status_severity,
-    SUM((CURRENT_DATE - l.due_at) * 1.50) as estimated_fine
-FROM loans l
-JOIN members m ON l.member_id = m.id
-JOIN copies c ON l.copy_id = c.id
-JOIN books b ON c.book_id = b.id
-WHERE l.returned_at IS NULL AND l.due_at < CURRENT_DATE
-GROUP BY l.id, m.name, b.title, l.due_at;
+    SUM(days_overdue * 1.50) as estimated_fine
+FROM active_overdue
+GROUP BY loan_id, member_name, book_title, due_at;
 
 -- VERIFY: SELECT * FROM vw_overdue_loans WHERE days_overdue <= 0;
 

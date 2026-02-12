@@ -12,7 +12,7 @@ const QuerySchema = z.object({
 
 interface MemberRow {
   id: number;
-  name: string;
+  member_name: string;
   member_type: string;
   joined_at: Date;
   total_loans: number;
@@ -27,7 +27,7 @@ export default async function MemberActivityReport({
 }) {
   const rawParams = await searchParams;
   const { q: search, page } = QuerySchema.parse(rawParams);
-  
+
   const limit = 5;
   const offset = (page - 1) * limit;
 
@@ -35,7 +35,7 @@ export default async function MemberActivityReport({
   let whereClause = '';
 
   if (search) {
-    whereClause = 'WHERE name ILIKE $3';
+    whereClause = 'WHERE member_name ILIKE $3';
     queryParams.push(`%${search}%`);
   }
 
@@ -52,7 +52,7 @@ export default async function MemberActivityReport({
   const countParams: any[] = [];
   let countWhere = '';
   if (search) {
-    countWhere = 'WHERE name ILIKE $1';
+    countWhere = 'WHERE member_name ILIKE $1';
     countParams.push(`%${search}%`);
   }
 
@@ -73,10 +73,10 @@ export default async function MemberActivityReport({
 
       <div className={styles.searchContainer}>
         <form className={styles.searchForm}>
-          <input 
-            type="text" 
-            name="q" 
-            placeholder="BUSCAR SOCIO..." 
+          <input
+            type="text"
+            name="q"
+            placeholder="BUSCAR SOCIO..."
             defaultValue={search}
             className={styles.searchInput}
             autoComplete="off"
@@ -102,7 +102,7 @@ export default async function MemberActivityReport({
             {rows.length > 0 ? (
               rows.map((row) => (
                 <tr key={row.id}>
-                  <td>{row.name}</td>
+                  <td>{row.member_name}</td>
                   <td>{row.member_type}</td>
                   <td>{row.joined_at ? new Date(row.joined_at).toLocaleDateString() : '-'}</td>
                   <td>{row.total_loans}</td>

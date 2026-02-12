@@ -57,7 +57,7 @@
 .searchInput {
   flex: 1;
   padding: 12px;
-  background: #ffffff; 
+  background: #1e293b;
   border: 1px solid #ffffff;
   color: #ffffff;
   font-family: inherit;
@@ -70,12 +70,17 @@
 
 .searchButton {
   padding: 12px 25px;
-  background: #ffffff;
-  color: #000000;
+  background: #334155;
+  color: #ffffff;
   border: 1px solid #ffffff;
   font-weight: bold;
   cursor: pointer;
   text-transform: uppercase;
+}
+
+.searchButton:hover {
+  background: #ffffff;
+  color: #000000;
 }
 
 .clearLink {

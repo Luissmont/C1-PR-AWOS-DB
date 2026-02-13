@@ -1,14 +1,8 @@
 import Link from 'next/link';
-import { query } from '@/lib/db';
+import { getUsersReport } from '@/lib/actions/reports';
 import styles from '../reports.module.css';
-import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
-
-const QuerySchema = z.object({
-  q: z.string().optional().default(''),
-  page: z.coerce.number().min(1).default(1),
-});
 
 interface MemberRow {
   id: number;
@@ -26,46 +20,15 @@ export default async function MemberActivityReport({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const rawParams = await searchParams;
-  const { q: search, page } = QuerySchema.parse(rawParams);
+  const search = typeof rawParams.q === 'string' ? rawParams.q : '';
+  const page = Number(rawParams.page) || 1;
 
-  const limit = 5;
-  const offset = (page - 1) * limit;
-
-  const queryParams: any[] = [limit, offset];
-  let whereClause = '';
-
-  if (search) {
-    whereClause = 'WHERE member_name ILIKE $3';
-    queryParams.push(`%${search}%`);
-  }
-
-  const sql = `
-    SELECT * FROM vw_member_activity 
-    ${whereClause}
-    ORDER BY total_loans DESC 
-    LIMIT $1 OFFSET $2
-  `;
-
-  const res = await query(sql, queryParams);
-  const rows: MemberRow[] = res.rows;
-
-  const countParams: any[] = [];
-  let countWhere = '';
-  if (search) {
-    countWhere = 'WHERE member_name ILIKE $1';
-    countParams.push(`%${search}%`);
-  }
-
-  const countRes = await query(`SELECT COUNT(*) as count FROM vw_member_activity ${countWhere}`, countParams);
-  const totalRows = Number(countRes.rows[0].count);
-  const totalPages = Math.ceil(totalRows / limit);
-
-  const kpiRes = await query(`SELECT COUNT(*) as total_members, SUM(total_loans) as all_time_loans FROM vw_member_activity`);
-  const stats = kpiRes.rows[0];
+  const response = await getUsersReport({ q: search, page });
 
   return (
     <main className={styles.container}>
       <Link href="/" className={styles.backLink}>&larr; VOLVER</Link>
+
       <div className={styles.header}>
         <h1 className={styles.title}>ACTIVIDAD DE SOCIOS</h1>
         <p className={styles.description}>Análisis de comportamiento y reputación de usuarios.</p>
@@ -99,8 +62,8 @@ export default async function MemberActivityReport({
             </tr>
           </thead>
           <tbody>
-            {rows.length > 0 ? (
-              rows.map((row) => (
+            {response.data.length > 0 ? (
+              response.data.map((row: MemberRow) => (
                 <tr key={row.id}>
                   <td>{row.member_name}</td>
                   <td>{row.member_type}</td>
@@ -122,14 +85,26 @@ export default async function MemberActivityReport({
       </div>
 
       <div className={styles.pagination}>
-        <Link href={`/reports/users?page=${page - 1}&q=${search}`} className={`${styles.pageBtn} ${page <= 1 ? styles.disabled : ''}`}>&larr; ANTERIOR</Link>
-        <span style={{ alignSelf: 'center', fontWeight: 'bold' }}>PÁGINA {page} DE {totalPages || 1}</span>
-        <Link href={`/reports/users?page=${page + 1}&q=${search}`} className={`${styles.pageBtn} ${page >= totalPages ? styles.disabled : ''}`}>SIGUIENTE &rarr;</Link>
+        <Link
+          href={`/reports/users?page=${page - 1}&q=${search}`}
+          className={`${styles.pageBtn} ${page <= 1 ? styles.disabled : ''}`}
+        >
+          &larr; ANTERIOR
+        </Link>
+        <span style={{ alignSelf: 'center', fontWeight: 'bold' }}>
+          PÁGINA {page} DE {response.pagination.totalPages || 1}
+        </span>
+        <Link
+          href={`/reports/users?page=${page + 1}&q=${search}`}
+          className={`${styles.pageBtn} ${page >= response.pagination.totalPages ? styles.disabled : ''}`}
+        >
+          SIGUIENTE &rarr;
+        </Link>
       </div>
 
       <div className={styles.kpiSection}>
-        <span className={styles.kpiText}>Total Socios = {stats.total_members}</span>
-        <span className={styles.kpiText}>Préstamos Totales = {stats.all_time_loans}</span>
+        <span className={styles.kpiText}>Total Socios = {response.stats.total_members}</span>
+        <span className={styles.kpiText}>Préstamos Totales = {response.stats.all_time_loans}</span>
       </div>
     </main>
   );

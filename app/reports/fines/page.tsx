@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { query } from '@/lib/db';
+import { getFinesReport } from '@/lib/actions/reports';
 import styles from '../reports.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -16,22 +16,10 @@ export default async function FinesReport({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const params = await searchParams;
-  const search = typeof params.q === 'string' ? params.q : '';
+  const rawParams = await searchParams;
+  const search = typeof rawParams.q === 'string' ? rawParams.q : '';
 
-  const whereClause = search ? `AND member_name ILIKE '%${search}%'` : '';
-
-  const sql = `
-    SELECT * FROM vw_fines_summary 
-    WHERE 1=1 ${whereClause}
-    ORDER BY pending_amount DESC
-  `;
-
-  const res = await query(sql);
-  const rows: FinesRow[] = res.rows;
-
-  const totalDebt = rows.reduce((acc, row) => acc + Number(row.pending_amount), 0);
-  const totalDebtors = rows.length;
+  const response = await getFinesReport({ q: search });
 
   return (
     <main className={styles.container}>
@@ -48,10 +36,10 @@ export default async function FinesReport({
 
       <div className={styles.searchContainer}>
         <form className={styles.searchForm}>
-          <input 
-            type="text" 
-            name="q" 
-            placeholder="Buscar por nombre del socio" 
+          <input
+            type="text"
+            name="q"
+            placeholder="Buscar por nombre del socio"
             defaultValue={search}
             className={styles.searchInput}
             autoComplete="off"
@@ -59,7 +47,7 @@ export default async function FinesReport({
           <button type="submit" className={styles.searchButton}>
             BUSCAR
           </button>
-          
+
           {search && (
             <Link href="/reports/fines" className={styles.clearLink}>
               (X) Borrar filtro
@@ -79,8 +67,8 @@ export default async function FinesReport({
             </tr>
           </thead>
           <tbody>
-            {rows.length > 0 ? (
-              rows.map((row) => (
+            {response.data.length > 0 ? (
+              response.data.map((row: FinesRow) => (
                 <tr key={row.member_id}>
                   <td>{row.member_name}</td>
                   <td>{row.total_fines}</td>
@@ -102,8 +90,8 @@ export default async function FinesReport({
       </div>
 
       <div className={styles.kpiSection}>
-        <span className={styles.kpiText}>Socios con Deuda = {totalDebtors}</span>
-        <span className={styles.kpiText}>Monto Total por Cobrar = ${totalDebt.toFixed(2)}</span>
+        <span className={styles.kpiText}>Socios con Deuda = {response.stats.total_debtors}</span>
+        <span className={styles.kpiText}>Monto Total por Cobrar = ${response.stats.total_debt.toFixed(2)}</span>
       </div>
     </main>
   );

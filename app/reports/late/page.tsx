@@ -1,14 +1,8 @@
 import Link from 'next/link';
-import { query } from '@/lib/db';
+import { getLateLoansReport } from '@/lib/actions/reports';
 import styles from '../reports.module.css';
-import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
-
-const QuerySchema = z.object({
-  q: z.string().optional().default(''),
-  page: z.coerce.number().min(1).default(1),
-});
 
 interface OverdueRow {
   loan_id: number;
@@ -26,49 +20,10 @@ export default async function OverdueReport({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const rawParams = await searchParams;
-  const { q: search, page } = QuerySchema.parse(rawParams);
-  
-  const limit = 5;
-  const offset = (page - 1) * limit;
+  const search = typeof rawParams.q === 'string' ? rawParams.q : '';
+  const page = Number(rawParams.page) || 1;
 
-  const queryParams: any[] = [limit, offset];
-  let whereClause = '';
-
-  if (search) {
-    whereClause = 'WHERE member_name ILIKE $3';
-    queryParams.push(`%${search}%`);
-  }
-
-  const sql = `
-    SELECT * FROM vw_overdue_loans 
-    ${whereClause}
-    ORDER BY days_overdue DESC 
-    LIMIT $1 OFFSET $2
-  `;
-
-  const res = await query(sql, queryParams);
-  const rows: OverdueRow[] = res.rows;
-
-  const countParams: any[] = [];
-  let countWhere = '';
-  if (search) {
-    countWhere = 'WHERE member_name ILIKE $1';
-    countParams.push(`%${search}%`);
-  }
-
-  const countSql = `SELECT COUNT(*) as count FROM vw_overdue_loans ${countWhere}`;
-  const countRes = await query(countSql, countParams);
-  const totalRows = Number(countRes.rows[0].count);
-  const totalPages = Math.ceil(totalRows / limit);
-
-  const kpiRes = await query(`
-    SELECT 
-      COUNT(*) as total_cases,
-      SUM(CASE WHEN status_severity = 'CRÍTICO' THEN 1 ELSE 0 END) as critical_cases,
-      COALESCE(SUM(estimated_fine), 0) as total_debt
-    FROM vw_overdue_loans
-  `);
-  const stats = kpiRes.rows[0];
+  const response = await getLateLoansReport({ q: search, page });
 
   return (
     <main className={styles.container}>
@@ -80,10 +35,10 @@ export default async function OverdueReport({
 
       <div className={styles.searchContainer}>
         <form className={styles.searchForm}>
-          <input 
-            type="text" 
-            name="q" 
-            placeholder="Buscar por nombre del socio" 
+          <input
+            type="text"
+            name="q"
+            placeholder="Buscar por nombre del socio"
             defaultValue={search}
             className={styles.searchInput}
             autoComplete="off"
@@ -106,8 +61,8 @@ export default async function OverdueReport({
             </tr>
           </thead>
           <tbody>
-            {rows.length > 0 ? (
-              rows.map((row) => (
+            {response.data.length > 0 ? (
+              response.data.map((row: OverdueRow) => (
                 <tr key={row.loan_id}>
                   <td>{row.member_name}</td>
                   <td>{row.book_title}</td>
@@ -130,14 +85,14 @@ export default async function OverdueReport({
 
       <div className={styles.pagination}>
         <Link href={`/reports/late?page=${page - 1}&q=${search}`} className={`${styles.pageBtn} ${page <= 1 ? styles.disabled : ''}`}>&larr; ANTERIOR</Link>
-        <span style={{ alignSelf: 'center', fontWeight: 'bold' }}>PÁGINA {page} DE {totalPages || 1}</span>
-        <Link href={`/reports/late?page=${page + 1}&q=${search}`} className={`${styles.pageBtn} ${page >= totalPages ? styles.disabled : ''}`}>SIGUIENTE &rarr;</Link>
+        <span style={{ alignSelf: 'center', fontWeight: 'bold' }}>PÁGINA {page} DE {response.pagination.totalPages || 1}</span>
+        <Link href={`/reports/late?page=${page + 1}&q=${search}`} className={`${styles.pageBtn} ${page >= response.pagination.totalPages ? styles.disabled : ''}`}>SIGUIENTE &rarr;</Link>
       </div>
 
       <div className={styles.kpiSection}>
-        <span className={styles.kpiText}>Casos Activos = {stats.total_cases}</span>
-        <span className={styles.kpiText}>Casos Críticos = {stats.critical_cases}</span>
-        <span className={styles.kpiText}>Deuda Total Est. = ${Number(stats.total_debt).toFixed(2)}</span>
+        <span className={styles.kpiText}>Casos Activos = {response.stats.total_cases}</span>
+        <span className={styles.kpiText}>Casos Críticos = {response.stats.critical_cases}</span>
+        <span className={styles.kpiText}>Deuda Total Est. = ${Number(response.stats.total_debt).toFixed(2)}</span>
       </div>
     </main>
   );

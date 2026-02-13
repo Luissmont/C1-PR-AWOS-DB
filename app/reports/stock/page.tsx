@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { query } from '@/lib/db';
+import { getStockReport } from '@/lib/actions/reports';
 import styles from '../reports.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -13,12 +13,12 @@ interface InventoryRow {
 }
 
 export default async function InventoryReport() {
-  const result = await query('SELECT * FROM vw_inventory_health ORDER BY total_copies DESC');
-  const inventory: InventoryRow[] = result.rows;
+  const response = await getStockReport();
+  const inventory = response.data;
 
-  const totalStock = inventory.reduce((acc, item) => acc + Number(item.total_copies), 0);
-  const totalLoaned = inventory.reduce((acc, item) => acc + Number(item.loaned_copies), 0);
-  const totalLost = inventory.reduce((acc, item) => acc + Number(item.lost_copies), 0);
+  const totalStock = inventory.reduce((acc: number, item: any) => acc + Number(item.total_copies), 0);
+  const totalLoaned = inventory.reduce((acc: number, item: any) => acc + Number(item.loaned_copies), 0);
+  const totalLost = inventory.reduce((acc: number, item: any) => acc + Number(item.lost_copies), 0);
   const totalAvailable = totalStock - totalLoaned - totalLost;
 
   return (
@@ -47,7 +47,7 @@ export default async function InventoryReport() {
             </tr>
           </thead>
           <tbody>
-            {inventory.map((row) => (
+            {inventory.map((row: InventoryRow) => (
               <tr key={row.category}>
                 <td>{row.category}</td>
                 <td>{row.total_copies}</td>

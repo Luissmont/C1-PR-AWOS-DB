@@ -1,3 +1,5 @@
+RECUPERACIÓN
+
 EXPLAIN (USO DE INDICES)
 
 Optimización 
